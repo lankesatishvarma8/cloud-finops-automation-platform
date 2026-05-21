@@ -1,0 +1,69 @@
+# Prometheus FinOps & Cost Optimization Alert Rules
+# Detects resource waste, container over-provisioning, and cluster under-utilization
+
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: lendflow-finops-alerts
+  namespace: monitoring
+  labels:
+    role: prometheus-rule
+    prometheus: k8s
+spec:
+  groups:
+  - name: lendflow-finops-rules
+    rules:
+    
+    # ------------------ CONTAINER CPU OVER-PROVISIONING ------------------
+    - alert: ContainerCPURequestOverallocation
+      expr: |
+        kube_pod_container_resource_requests{resource="cpu", namespace="lendflow-apps"}
+        > 2.5 * avg_over_time(container_cpu_usage_seconds_total[24h])
+      for: 6h
+      labels:
+        severity: warning
+        tier: finops
+      annotations:
+        summary: "Container CPU Request is severely overallocated"
+        description: "Pod {{ $labels.pod }} in container {{ $labels.container }} requests {{ $value | humanize }} CPU, which is over 250% of actual 24h average utilization. Immediate right-sizing recommended."
+
+    # ------------------ CONTAINER MEMORY OVER-PROVISIONING ------------------
+    - alert: ContainerMemoryRequestOverallocation
+      expr: |
+        kube_pod_container_resource_requests{resource="memory", namespace="lendflow-apps"}
+        > 2.0 * avg_over_time(container_memory_working_set_bytes[24h])
+      for: 6h
+      labels:
+        severity: warning
+        tier: finops
+      annotations:
+        summary: "Container Memory Request is severely overallocated"
+        description: "Pod {{ $labels.pod }} in container {{ $labels.container }} requests {{ $value | humanize }} Memory, which is over 200% of actual 24h average utilization. Immediate memory limit reduction recommended."
+
+    # ------------------ EKS NODE UNDER-UTILIZATION ------------------
+    - alert: EKSNodeUnderutilized
+      expr: |
+        avg by (node) (node_cpu_seconds_total{mode="idle"}) * 100 > 85
+        and
+        kube_node_status_condition{condition="Ready", status="true"} == 1
+      for: 4h
+      labels:
+        severity: warning
+        tier: finops
+      annotations:
+        summary: "EKS Worker Node is severely underutilized"
+        description: "EKS Worker Node {{ $labels.node }} shows average CPU utilization below 15% for over 4 hours. Recommend Karpenter consolidation or Autoscaler scale-down."
+
+    # ------------------ ORPHANED KUBERNETES PERSISTENT VOLUMES ------------------
+    - alert: VolumeIdleStorage
+      expr: |
+        sum by (persistentvolumeclaim) (rate(container_fs_writes_bytes_total[24h])) == 0
+        and
+        sum by (persistentvolumeclaim) (rate(container_fs_reads_bytes_total[24h])) == 0
+      for: 7d
+      labels:
+        severity: warning
+        tier: finops
+      annotations:
+        summary: "Kubernetes PV has been idle for 7 days"
+        description: "PVC {{ $labels.persistentvolumeclaim }} has received zero read/write operations for 7 consecutive days. Recommend final snapshot backup and volume deletion to prevent billing waste."

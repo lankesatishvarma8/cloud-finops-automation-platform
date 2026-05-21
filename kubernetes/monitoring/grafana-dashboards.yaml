@@ -1,0 +1,223 @@
+# Grafana FinOps Dashboard ConfigMap
+# Deploys dashboard definitions for billing trends, microservices requests vs actuals, and unit metrics
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lendflow-grafana-finops-dashboards
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  lendflow-finops-overview.json: |
+    {
+      "annotations": {
+        "list": []
+      },
+      "editable": true,
+      "fiscalYearStartMonth": 0,
+      "graphTooltip": 0,
+      "id": 105,
+      "links": [],
+      "liveNow": false,
+      "panels": [
+        {
+          "collapsed": false,
+          "gridPos": {
+            "h": 3,
+            "w": 6,
+            "x": 0,
+            "y": 0
+          },
+          "id": 1,
+          "title": "AWS Monthly Optimized Run Rate",
+          "type": "stat",
+          "targets": [
+            {
+              "datasource": "Prometheus",
+              "expr": "sum(aws_billing_current_month_cost_usd{account=\"lendflow\"})",
+              "legendFormat": "Current Month Spend"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "usd",
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "green"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "value": null, "color": "green" },
+                  { "value": 70000, "color": "yellow" },
+                  { "value": 78000, "color": "red" }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "collapsed": false,
+          "gridPos": {
+            "h": 3,
+            "w": 6,
+            "x": 6,
+            "y": 0
+          },
+          "id": 2,
+          "title": "FinOps Monthly Budget Target",
+          "type": "stat",
+          "targets": [
+            {
+              "datasource": "Prometheus",
+              "expr": "78000"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "usd",
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              }
+            }
+          }
+        },
+        {
+          "collapsed": false,
+          "gridPos": {
+            "h": 3,
+            "w": 6,
+            "x": 12,
+            "y": 0
+          },
+          "id": 3,
+          "title": "Unit Metrics: Cost per Loan Application",
+          "type": "stat",
+          "targets": [
+            {
+              "datasource": "Prometheus",
+              "expr": "sum(aws_billing_current_month_cost_usd{account=\"lendflow\"}) / 500000",
+              "legendFormat": "Cost-per-Application"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "usd",
+              "decimals": 3,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "purple"
+              }
+            }
+          }
+        },
+        {
+          "collapsed": false,
+          "gridPos": {
+            "h": 3,
+            "w": 6,
+            "x": 18,
+            "y": 0
+          },
+          "id": 4,
+          "title": "Savings Commitments Coverage (Target: 75%)",
+          "type": "gauge",
+          "targets": [
+            {
+              "datasource": "Prometheus",
+              "expr": "aws_savings_plans_coverage_percentage{account=\"lendflow\"}",
+              "legendFormat": "Coverage"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "value": null, "color": "red" },
+                  { "value": 60, "color": "orange" },
+                  { "value": 75, "color": "green" }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "collapsed": false,
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 3
+          },
+          "id": 5,
+          "title": "Daily Spend Trend & Forecast Validation",
+          "type": "timeseries",
+          "targets": [
+            {
+              "datasource": "Prometheus",
+              "expr": "sum by(day) (aws_billing_daily_cost_usd{account=\"lendflow\"})",
+              "legendFormat": "Actual Daily Spend"
+            },
+            {
+              "datasource": "Prometheus",
+              "expr": "78000 / 30",
+              "legendFormat": "Target Daily Limit ($2,600/day)"
+            }
+          ]
+        },
+        {
+          "collapsed": false,
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 3
+          },
+          "id": 6,
+          "title": "EKS Microservices Resource Wastage (CPU Requests vs Actual)",
+          "type": "timeseries",
+          "targets": [
+            {
+              "datasource": "Prometheus",
+              "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\", namespace=\"lendflow-apps\"})",
+              "legendFormat": "Total EKS CPU Requests"
+            },
+            {
+              "datasource": "Prometheus",
+              "expr": "sum(container_cpu_usage_seconds_total{namespace=\"lendflow-apps\"})",
+              "legendFormat": "Actual EKS CPU Consumption"
+            }
+          ]
+        },
+        {
+          "collapsed": false,
+          "gridPos": {
+            "h": 7,
+            "w": 24,
+            "x": 0,
+            "y": 11
+          },
+          "id": 7,
+          "title": "Team and Cost Center Spending Matrix",
+          "type": "bar-chart",
+          "targets": [
+            {
+              "datasource": "Prometheus",
+              "expr": "sum by(cost_center) (aws_billing_monthly_spend_by_tags_usd{account=\"lendflow\"})",
+              "legendFormat": "Cost Center: {{cost_center}}"
+            }
+          ]
+        }
+      ],
+      "schemaVersion": 38,
+      "style": "dark",
+      "tags": ["finops", "lendflow", "cost-governance"],
+      "title": "LendFlow Technologies - FinOps Cost Control Center",
+      "version": 1
+    }

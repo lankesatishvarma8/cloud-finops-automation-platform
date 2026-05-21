@@ -1,0 +1,139 @@
+# Kubernetes Network Policies for PCI DSS and SOC 2 Compliance
+# Implements strict isolation boundaries across the 12 microservices
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: lendflow-apps
+spec:
+  podSelector: {} # Targets all pods in namespace
+  policyTypes:
+  - Ingress
+---
+# ------------------ FRONTEND GATEWAY POLICY ------------------
+# Allows Ingress controller (ALB) to send traffic ONLY to designated public entry-points
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ingress-allow-frontend
+  namespace: lendflow-apps
+spec:
+  podSelector:
+    matchExpressions:
+    - {key: app, operator: InMatch, values: [user-service, application-processing-service, document-management-service]}
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: ingress-controllers # Allow ingress namespace
+---
+# ------------------ UNDERWRITING PROCESSOR SEGMENTATION ------------------
+# Protects core underwriting algorithms, allowing calls ONLY from active orchestration engines
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: underwriting-isolation
+  namespace: lendflow-apps
+spec:
+  podSelector:
+    matchLabels:
+      app: underwriting-service
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: application-processing-service # Only allow processing orchestrator
+    ports:
+    - protocol: TCP
+      port: 8080
+---
+# ------------------ CREDIT SCORING SECURITY POLICY ------------------
+# Restricts access to credit assessment services to maintain SOC 2 and GDPR bounds
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: credit-scoring-isolation
+  namespace: lendflow-apps
+spec:
+  podSelector:
+    matchLabels:
+      app: credit-scoring-service
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: underwriting-service # Only allow underwriting service to trigger scores
+    ports:
+    - protocol: TCP
+      port: 8080
+---
+# ------------------ DISBURSAL & FINANCIAL TRANSFERS SEGMENTATION ------------------
+# The disbursal engine represents highest risk, accepting connections ONLY from verified underwriters
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: disbursal-isolation
+  namespace: lendflow-apps
+spec:
+  podSelector:
+    matchLabels:
+      app: disbursal-service
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: underwriting-service # Must be formally approved by underwriting
+    ports:
+    - protocol: TCP
+      port: 8080
+---
+# ------------------ AUDIT & COMPLIANCE LOGGING ISOLATION ------------------
+# Allows EKS monitoring namespaces and all microservices to forward logs, but blocks outbound leaks
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: audit-logging-policy
+  namespace: lendflow-apps
+spec:
+  podSelector:
+    matchLabels:
+      app: audit-logging-service
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector: {} # Allow all local pods in lendflow-apps namespace to record events
+    ports:
+    - protocol: TCP
+      port: 8080
+---
+# ------------------ DATABASE EGRESS & SECURE COMMUNICATION POLICY ------------------
+# Restricts PostgreSQL data ingress to EKS application layer pods, blocking external routes
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database-access-policy
+  namespace: lendflow-apps
+spec:
+  podSelector:
+    matchExpressions:
+    - {key: app, operator: InMatch, values: [user-service, repayment-service, audit-logging-service]}
+  # Ensures these key transactional pods are the only ones allowed to run database traffic queries
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 10.0.128.0/20 # Strict data subnet bounds
+    ports:
+    - protocol: TCP
+      port: 5432

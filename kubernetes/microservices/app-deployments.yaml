@@ -1,0 +1,863 @@
+# LendFlow Microservices Orchestration Manifest
+# Defines Deployments, Services, and HPAs for all 12 microservices, optimized for Graviton Spot Nodes
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lendflow-apps
+  labels:
+    environment: prod
+    compliance-scope: pci-dss
+---
+# Reusable template structure for the 12 microservices:
+# [1] user-service
+# [2] loan-eligibility-service
+# [3] application-processing-service
+# [4] credit-scoring-service
+# [5] kyc-verification-service
+# [6] disbursal-service
+# [7] repayment-service
+# [8] notifications-service
+# [9] audit-logging-service
+# [10] reporting-service
+# [11] underwriting-service
+# [12] document-management-service
+
+# ------------------ [1] USER SERVICE ------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: lendflow-apps
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "apps"
+        effect: "NoSchedule"
+      nodeSelector:
+        role: "microservices"
+      containers:
+      - name: user-service
+        image: lendflow/user-service:v2.1.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "300m"
+            memory: "256Mi"
+        env:
+        - name: DB_HOST
+          value: "lendflow-prod-db-cluster.cluster-xyz.ap-south-1.rds.amazonaws.com"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: lendflow-apps
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: user-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: user-service-hpa
+  namespace: lendflow-apps
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: user-service
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+
+# ------------------ [2] LOAN ELIGIBILITY SERVICE ------------------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loan-eligibility-service
+  namespace: lendflow-apps
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: loan-eligibility-service
+  template:
+    metadata:
+      labels:
+        app: loan-eligibility-service
+    spec:
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "apps"
+        effect: "NoSchedule"
+      nodeSelector:
+        role: "microservices"
+      containers:
+      - name: loan-eligibility-service
+        image: lendflow/loan-eligibility-service:v2.1.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "300m"
+            memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: loan-eligibility-service
+  namespace: lendflow-apps
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: loan-eligibility-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: loan-eligibility-hpa
+  namespace: lendflow-apps
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: loan-eligibility-service
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+
+# ------------------ [3] APPLICATION PROCESSING SERVICE ------------------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: application-processing-service
+  namespace: lendflow-apps
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: application-processing-service
+  template:
+    metadata:
+      labels:
+        app: application-processing-service
+    spec:
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "apps"
+        effect: "NoSchedule"
+      nodeSelector:
+        role: "microservices"
+      containers:
+      - name: application-processing-service
+        image: lendflow/application-processing-service:v2.1.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "300m"
+            memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: application-processing-service
+  namespace: lendflow-apps
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: application-processing-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: application-processing-hpa
+  namespace: lendflow-apps
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: application-processing-service
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+
+# ------------------ [4] CREDIT SCORING SERVICE ------------------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: credit-scoring-service
+  namespace: lendflow-apps
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: credit-scoring-service
+  template:
+    metadata:
+      labels:
+        app: credit-scoring-service
+    spec:
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "apps"
+        effect: "NoSchedule"
+      nodeSelector:
+        role: "microservices"
+      containers:
+      - name: credit-scoring-service
+        image: lendflow/credit-scoring-service:v2.1.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "300m"
+            memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: credit-scoring-service
+  namespace: lendflow-apps
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: credit-scoring-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: credit-scoring-hpa
+  namespace: lendflow-apps
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: credit-scoring-service
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+
+# ------------------ [5] KYC VERIFICATION SERVICE ------------------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kyc-verification-service
+  namespace: lendflow-apps
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: kyc-verification-service
+  template:
+    metadata:
+      labels:
+        app: kyc-verification-service
+    spec:
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "apps"
+        effect: "NoSchedule"
+      nodeSelector:
+        role: "microservices"
+      containers:
+      - name: kyc-verification-service
+        image: lendflow/kyc-verification-service:v2.1.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "300m"
+            memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kyc-verification-service
+  namespace: lendflow-apps
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: kyc-verification-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: kyc-verification-hpa
+  namespace: lendflow-apps
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kyc-verification-service
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+
+# ------------------ [6] DISBURSAL SERVICE ------------------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: disbursal-service
+  namespace: lendflow-apps
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: disbursal-service
+  template:
+    metadata:
+      labels:
+        app: disbursal-service
+    spec:
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "apps"
+        effect: "NoSchedule"
+      nodeSelector:
+        role: "microservices"
+      containers:
+      - name: disbursal-service
+        image: lendflow/disbursal-service:v2.1.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "300m"
+            memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: disbursal-service
+  namespace: lendflow-apps
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: disbursal-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: disbursal-hpa
+  namespace: lendflow-apps
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: disbursal-service
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+
+# ------------------ [7] REPAYMENT SERVICE ------------------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: repayment-service
+  namespace: lendflow-apps
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: repayment-service
+  template:
+    metadata:
+      labels:
+        app: repayment-service
+    spec:
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "apps"
+        effect: "NoSchedule"
+      nodeSelector:
+        role: "microservices"
+      containers:
+      - name: repayment-service
+        image: lendflow/repayment-service:v2.1.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "300m"
+            memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: repayment-service
+  namespace: lendflow-apps
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: repayment-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: repayment-hpa
+  namespace: lendflow-apps
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: repayment-service
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+
+# ------------------ [8] NOTIFICATIONS SERVICE ------------------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifications-service
+  namespace: lendflow-apps
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: notifications-service
+  template:
+    metadata:
+      labels:
+        app: notifications-service
+    spec:
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "apps"
+        effect: "NoSchedule"
+      nodeSelector:
+        role: "microservices"
+      containers:
+      - name: notifications-service
+        image: lendflow/notifications-service:v2.1.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "50m" # Optimized lower requests for background async operations
+            memory: "64Mi"
+          limits:
+            cpu: "200m"
+            memory: "128Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifications-service
+  namespace: lendflow-apps
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: notifications-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: notifications-hpa
+  namespace: lendflow-apps
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: notifications-service
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 75
+
+# ------------------ [9] AUDIT LOGGING SERVICE ------------------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit-logging-service
+  namespace: lendflow-apps
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: audit-logging-service
+  template:
+    metadata:
+      labels:
+        app: audit-logging-service
+    spec:
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "apps"
+        effect: "NoSchedule"
+      nodeSelector:
+        role: "microservices"
+      containers:
+      - name: audit-logging-service
+        image: lendflow/audit-logging-service:v2.1.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "300m"
+            memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audit-logging-service
+  namespace: lendflow-apps
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: audit-logging-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: audit-logging-hpa
+  namespace: lendflow-apps
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: audit-logging-service
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+
+# ------------------ [10] REPORTING SERVICE ------------------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reporting-service
+  namespace: lendflow-apps
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: reporting-service
+  template:
+    metadata:
+      labels:
+        app: reporting-service
+    spec:
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "apps"
+        effect: "NoSchedule"
+      nodeSelector:
+        role: "microservices"
+      containers:
+      - name: reporting-service
+        image: lendflow/reporting-service:v2.1.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "256Mi" # Slightly higher memory requests due to data formatting tasks
+          limits:
+            cpu: "400m"
+            memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: reporting-service
+  namespace: lendflow-apps
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: reporting-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: reporting-hpa
+  namespace: lendflow-apps
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: reporting-service
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+
+# ------------------ [11] UNDERWRITING SERVICE ------------------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: underwriting-service
+  namespace: lendflow-apps
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: underwriting-service
+  template:
+    metadata:
+      labels:
+        app: underwriting-service
+    spec:
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "apps"
+        effect: "NoSchedule"
+      nodeSelector:
+        role: "microservices"
+      containers:
+      - name: underwriting-service
+        image: lendflow/underwriting-service:v2.1.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "150m" # Core risk assessment microservice receives higher baseline shares
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: underwriting-service
+  namespace: lendflow-apps
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: underwriting-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: underwriting-hpa
+  namespace: lendflow-apps
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: underwriting-service
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+
+# ------------------ [12] DOCUMENT MANAGEMENT SERVICE ------------------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-management-service
+  namespace: lendflow-apps
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: document-management-service
+  template:
+    metadata:
+      labels:
+        app: document-management-service
+    spec:
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "apps"
+        effect: "NoSchedule"
+      nodeSelector:
+        role: "microservices"
+      containers:
+      - name: document-management-service
+        image: lendflow/document-management-service:v2.1.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "300m"
+            memory: "256Mi"
+        env:
+        - name: S3_VAULT_BUCKET
+          value: "lendflow-prod-documents-storage-vault"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: document-management-service
+  namespace: lendflow-apps
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: document-management-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: document-management-hpa
+  namespace: lendflow-apps
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: document-management-service
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
